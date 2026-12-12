@@ -1,0 +1,54 @@
+name: Build Apple Music test IPA
+on:
+  push:
+    branches: [feature/apple-music]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: apple-music-ipa-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  ipa:
+    runs-on: xcode-27
+    timeout-minutes: 60
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_27.0.app/Contents/Developer
+    steps:
+      - uses: actions/checkout@v7
+      - name: Build unsigned iPhone app
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p build
+          xcodebuild -workspace BitChord.xcworkspace -scheme BitChord \
+            -configuration Debug -destination 'generic/platform=iOS' \
+            -derivedDataPath "$PWD/build/derived" -clonedSourcePackagesDirPath "$PWD/.spm" \
+            -skipPackagePluginValidation -skipMacroValidation \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO COMPILER_INDEX_STORE_ENABLE=NO \
+            build 2>&1 | tee build/xcodebuild.log
+      - name: Package unsigned IPA
+        shell: bash
+        run: |
+          set -euo pipefail
+          APP=build/derived/Build/Products/Debug-iphoneos/BitChord.app
+          test -d "$APP"
+          test -f "$APP/Info.plist"
+          mkdir -p build/package/Payload
+          ditto "$APP" build/package/Payload/BitChord.app
+          (cd build/package && /usr/bin/zip -qry ../BitChord-AppleMusic-unsigned.ipa Payload)
+          unzip -tq build/BitChord-AppleMusic-unsigned.ipa
+      - name: Upload unsigned IPA
+        uses: actions/upload-artifact@v7
+        with:
+          name: BitChord-AppleMusic-unsigned
+          path: build/BitChord-AppleMusic-unsigned.ipa
+          if-no-files-found: error
+          retention-days: 7
+      - name: Upload compiler diagnostics
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: BitChord-compiler-log
+          path: build/xcodebuild.log
+          if-no-files-found: ignore
