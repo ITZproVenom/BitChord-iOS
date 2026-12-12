@@ -30,6 +30,7 @@ struct SettingsScreen: View {
     @State private var pickingDirectSourceStream = false
     @State private var pickingLanguage = false
     @State private var openingSpotifyCanvas = false
+    @State private var openingAppleMusic = false
     // What the last export or import did, shown on the row that did it rather than as a toast: a
     // backup is the one action here whose outcome nobody can check by looking at the app
     // afterwards. Held per direction, or an import's result reports itself under "Export".
@@ -46,6 +47,13 @@ struct SettingsScreen: View {
         let groups = SettingsCatalog.groups(visibility: visibility, search: search)
         ScrollViewReader { proxy in
             List {
+                if search.isBlank || "apple music".contains(query.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()) {
+                    Section {
+                        Button { openingAppleMusic = true } label: {
+                            Label("Apple Music", systemImage: "music.note")
+                        }
+                    }
+                }
                 ForEach(groups) { group in
                     SettingsGroup(header: group.header) {
                         ForEach(Array(group.rows.enumerated()), id: \.element.id) { index, spec in
@@ -93,6 +101,7 @@ struct SettingsScreen: View {
         .navigationTitle(L10n.settings)
         .navigationBarTitleDisplayMode(.large)
         .navigationDestination(isPresented: $openingSpotifyCanvas) { SpotifyCanvasSetupScreen() }
+        .sheet(isPresented: $openingAppleMusic) { AppleMusicScreen().environment(player) }
         .task {
             for await status in app.network.statusUpdates() {
                 metered = status.isMetered

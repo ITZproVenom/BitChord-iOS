@@ -31,6 +31,8 @@
 	<string>$(LASTFM_API_KEY)</string>
 	<key>LASTFM_API_SECRET</key>
 	<string>$(LASTFM_API_SECRET)</string>
+	<key>NSAppleMusicUsageDescription</key>
+	<string>Allow BitChord to access and play music from your Apple Music library and subscription.</string>
 	<key>NSAppTransportSecurity</key>
 	<dict>
 		<key>NSAllowsArbitraryLoads</key>
