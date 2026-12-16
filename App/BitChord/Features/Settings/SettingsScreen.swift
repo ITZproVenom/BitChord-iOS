@@ -46,6 +46,17 @@ struct SettingsScreen: View {
         let groups = SettingsCatalog.groups(visibility: visibility, search: search)
         ScrollViewReader { proxy in
             List {
+                if query.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ||
+                    "apple music library lossless".localizedCaseInsensitiveContains(query.trimmingCharacters(in: .whitespacesAndNewlines)) {
+                    Section {
+                        NavigationLink {
+                            AppleMusicScreen()
+                        } label: {
+                            Label("Apple Music", systemImage: "music.note")
+                        }
+                        .accessibilityIdentifier("settings.appleMusic")
+                    }
+                }
                 ForEach(groups) { group in
                     SettingsGroup(header: group.header) {
                         ForEach(Array(group.rows.enumerated()), id: \.element.id) { index, spec in
