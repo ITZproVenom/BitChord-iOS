@@ -1,5 +1,6 @@
 // swift-tools-version: 5.10
 import PackageDescription
+import Foundation
 
 // Every non-UI piece of the BitChord iOS port lives here, one module per
 // subsystem of the Android app, so each can be built and tested on its own
@@ -30,7 +31,14 @@ let core: Target.Dependency = "BitChordCore"
 // ONNX Runtime runs Automix's two models (Beat This! beats, open-unmix vocals).
 // A static xcframework with iOS, iOS Simulator and macOS slices, so the package
 // tests still run on the Mac host.
-let onnxRuntime: Target.Dependency = .product(name: "onnxruntime", package: "onnxruntime-swift-package-manager")
+// Opt-in test build while the upstream repository is unavailable.
+let dspOnly = ProcessInfo.processInfo.environment["BITCHORD_DSP_ONLY"] == "1"
+let onnxRuntime: [Target.Dependency] = dspOnly ? [] : [
+    .product(name: "onnxruntime", package: "onnxruntime-swift-package-manager")
+]
+let onnxPackages: [Package.Dependency] = dspOnly ? [] : [
+    .package(url: "https://github.com/microsoft/onnxruntime-swift-package-manager", exact: "1.24.2")
+]
 
 let modules: [(name: String, dependencies: [Target.Dependency])] = [
     ("BitChordCore", []),
@@ -41,7 +49,7 @@ let modules: [(name: String, dependencies: [Target.Dependency])] = [
     ("AudioCache", [core, "StreamResolution"]),
     ("PlaybackPolicy", [core]),
     ("Playback", [core, "PlaybackQueue", "AudioDSP", "AudioCache", "PlaybackPolicy"]),
-    ("Automix", [core, "AudioDSP", "AutomixAnalyzer", onnxRuntime]),
+    ("Automix", [core, "AudioDSP", "AutomixAnalyzer"] + onnxRuntime),
     ("Lyrics", [core]),
     ("Downloads", [core]),
     ("Sources", [core]),
@@ -84,8 +92,7 @@ let package = Package(
     // every other module stays dependency-free.
     dependencies: [
         .package(url: "https://github.com/amosavian/AMSMB2.git", from: "4.0.0"),
-        .package(url: "https://github.com/microsoft/onnxruntime-swift-package-manager", exact: "1.24.2"),
-    ],
+    ] + onnxPackages,
     targets: modules.map { module in
         .target(name: module.name, dependencies: module.dependencies, resources: moduleResources[module.name])
     } + [

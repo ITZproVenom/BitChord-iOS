@@ -14,8 +14,14 @@ jobs:
     timeout-minutes: 120
     env:
       DEVELOPER_DIR: /Applications/Xcode_27.0.app/Contents/Developer
+      BITCHORD_DSP_ONLY: "1"
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - name: Verify DSP-only dependency graph
+        run: |
+          set -euo pipefail
+          swift package --package-path BitChordKit dump-package > "$RUNNER_TEMP/bit-chord-package.json"
+          python3 -c 'import json,sys; p=json.load(open(sys.argv[1])); assert "onnxruntime-swift-package-manager" not in json.dumps(p["dependencies"])' "$RUNNER_TEMP/bit-chord-package.json"
       - name: Compile unsigned iOS app
         run: |
           set -euo pipefail
